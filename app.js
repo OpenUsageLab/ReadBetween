@@ -51,7 +51,7 @@ function analyze(previous){
  };
  $('aiStatus').textContent='';$('loading').textContent='Starting private AI on this device…';screen('thinking');
  try{
-  aiWorker??=new Worker('./ai.js');
+  aiWorker??=new Worker('./ai.js?v=2');
   const job=aiWorker;
   job.onerror=()=>{if(job===aiWorker)error('load')};
   job.onmessage=({data})=>{
