@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id);
 let run=0,worker,round,selected,offset=0,origin,reader;
+let aiWorker,aiResult,adding=false;
 function screen(id){
  for(const el of document.querySelectorAll('section'))el.hidden=el.id!==id;
  const step=id==='choices'?2:id==='result'?3:1;
@@ -10,6 +11,8 @@ function screen(id){
  const h=$(id).querySelector('h1');h.tabIndex=-1;h.focus({preventScroll:true});
 }
 function reset(){
+ aiWorker?.terminate();aiWorker=null;aiResult=null;adding=false;selected=-1;
+ $('goal').value='';$('intent').selectedIndex=0;$('aiStatus').textContent='';$('hint').textContent='';$('observations').replaceChildren();
  run++;worker?.terminate();worker=null;round=null;
  for(const id of ['chat','file','draft'])$(id).value='';
  for(const id of ['message','cards','target','branches','feedback','notice'])$(id).replaceChildren();
@@ -23,32 +26,76 @@ function options(){
  const list=lines();
  $('target').replaceChildren(...list.map((s,i)=>new Option(s,i)));
  $('target').selectedIndex=list.length-1;
- $('go').disabled=!list.length;
+ $('analyze').disabled=$('go').disabled=!list.length;
 }
 $('chat').oninput=options;
 function edit(text,msg){
- $('chat').value=text.slice(0,8000);$('notice').textContent=msg;options();screen('edit');
+ $('chat').value=text;$('notice').textContent=msg;options();screen('edit');
 }
 $('paste').onclick=()=>{origin='Pasted chat';edit('','Paste one message per line. Put their latest message last.');$('chat').focus()};
-$('demo').onclick=()=>{origin='Sample chat';edit('Still on for Friday?\nMaybe. I’ll let you know.','Here’s an example. Change any line to try a different conversation.');choose()};
+$('demo').onclick=()=>{origin='Sample chat';edit('Them: Let’s get dinner on Friday.\nMe: I need to book by noon tomorrow.\nMe: Still on for Friday?\nThem: Maybe. I’ll let you know.','Try this example or replace it with your own conversation.')};
+$('analyze').onclick=()=>analyze([]);
+function analyze(previous){
+ const list=lines(),i=$('target').selectedIndex;
+ if(!list[i])return;
+ const error=reason=>{
+   aiWorker?.terminate();aiWorker=null;
+   $('aiStatus').textContent=({
+     gpu:'WebGPU isn’t available here. Try a hardware-accelerated browser on a compatible device or use basic templates.',
+     context:'This chat exceeds the model’s context. Shorten it and try again. No messages were silently omitted.',
+     format:'The model didn’t finish six distinct replies. Try again or simplify your goal.',
+     cancel:'Stopped. Your conversation is still here.',
+     load:'The model couldn’t load or run. Check your connection, graphics support and free memory, then retry.'
+   })[reason]||'Couldn’t start AI. Try another browser.';
+   screen('edit');
+ };
+ $('aiStatus').textContent='';$('loading').textContent='Starting private AI on this device…';screen('thinking');
+ try{
+  aiWorker??=new Worker('./ai.js');
+  const job=aiWorker;
+  job.onerror=()=>{if(job===aiWorker)error('load')};
+  job.onmessage=({data})=>{
+   if(job!==aiWorker)return;
+   if(data.error)return error(data.error);
+   if(data.progress!==undefined){$('loading').textContent=data.progress;return}
+   aiResult=data.result;
+   $('observations').replaceChildren();
+   $('sender').open=false;
+   const labels=['Tone and wording','Consistency across messages','One possible reading','Another explanation','Positive signs','What to watch for','What to ask'];
+   aiResult.sender.forEach((v,k)=>{
+     const heading=document.createElement('strong'),p=document.createElement('p');
+     heading.textContent=labels[k];heading.style.color='#97ffdc';p.textContent=v;p.style.marginBottom='14px';
+     $('observations').append(heading,p);
+   });
+   round=['AI perspective',aiResult.analysis,aiResult.choices.map(x=>x.reply)];
+   $('source').textContent='On-device AI · '+list.length+' lines · replying to';
+   $('message').textContent=list[i];$('tag').textContent=round[0];$('hint').textContent=round[1];
+   offset=0;cards();screen('choices');
+  };
+  job.postMessage(ReplyAI.request(list,i,[$('intent').value,$('goal').value.trim()].filter(Boolean).join('. '),previous));
+  $('stop').onclick=()=>error('cancel');
+ }catch{error('load')}
+}
 $('back').onclick=()=>screen('edit');
 $('go').onclick=choose;
 function choose(){
+ aiResult=null;
  const list=lines(),i=$('target').selectedIndex;
  if(!list[i])return;
  round=suggest(list[i],list.slice(Math.max(0,i-3),i).join(' '));
- $('source').textContent=origin+' · replying to';
+ $('source').textContent=origin+' · basic templates';
  $('message').textContent=list[i];$('tag').textContent=round[0];$('hint').textContent=round[1];
  offset=0;cards();screen('choices');
 }
 const tones=['✦  Playful','◎  Direct','♡  Set a boundary','✧  Gentle','◇  Honest','☾  Step back'];
 function cards(){
  $('cards').replaceChildren();selected=-1;$('preview').disabled=true;
+ $('sender').hidden=$('fresh').hidden=!aiResult;
  $('more').textContent=offset?'Original replies ↺':'More replies ↻';
  for(let k=offset;k<offset+3;k++){
  const b=document.createElement('button'),tone=document.createElement('small');
  b.className='card';b.setAttribute('aria-pressed','false');
- tone.textContent=k===0&&!/😉|😊|👀|☔/.test(round[2][k])?'✦  Acknowledge':tones[k];
+ tone.textContent=aiResult?['✦ Warm','◎ Direct','♡ Set a boundary','✧ Playful','◇ Curious','☾ Step back'][k]:k===0&&!/😉|😊|👀|☔/.test(round[2][k])?'✦  Acknowledge':tones[k];
  b.append(tone,round[2][k]);$('cards').append(b);
  b.onclick=()=>{
  selected=k;
@@ -58,6 +105,7 @@ function cards(){
  }
 }
 $('more').onclick=()=>{offset=3-offset;cards()};
+$('fresh').onclick=()=>analyze(round[2]);
 $('retry').onclick=()=>screen('choices');
 function showDraft(visible){
  for(const el of [$('draft'),$('copy'),document.querySelector('label[for=draft]')])el.hidden=!visible;
@@ -78,6 +126,13 @@ $('preview').onclick=()=>{
  showDraft(true);
  const [tag,,answers,pair]=round;
  $('draft').value=answers[selected];$('copy').disabled=false;$('feedback').textContent='';$('branches').replaceChildren();
+ if(aiResult){
+  const {benefit,risk}=aiResult.choices[selected];
+  article('What this could achieve',benefit,'');
+  article('What to watch for',risk,'');
+  $('note').textContent='AI suggestions for the original wording. Reactions can vary. Nothing is sent.';
+  screen('result');return;
+ }
  const boundary=selected===2||selected===5;
  const cautious=['Possible pressure','Space requested','A clear no'].includes(tag);
  let [a,b]=pair,benefit='You have a starting point for a clearer conversation.',risk='You may still need to decide how long to wait.';
@@ -99,7 +154,8 @@ $('copy').onclick=async()=>{
  try{await navigator.clipboard.writeText($('draft').value);$('feedback').textContent='Copied! Paste it when you’re ready.'}
  catch{$('draft').select();$('feedback').textContent='Use Copy on the selected text.'}
 };
-$('pick').onclick=$('drop').onclick=()=>$('file').click();
+$('pick').onclick=$('drop').onclick=()=>{adding=false;$('file').click()};
+$('append').onclick=()=>{adding=true;$('file').click()};
 $('file').onchange=()=>scan($('file').files[0]);
 $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};
 $('drop').ondragleave=()=>$('drop').classList.remove('over');
@@ -113,15 +169,17 @@ function library(){
  });
 }
 async function scan(file){
- if(!file||$('home').hidden)return;
+ if(!file||($('home').hidden&&!adding))return;
+ const prior=adding?$('chat').value.trim():'';
+ adding=false;
  const token=++run;
  origin='From your screenshot';
  $('file').value='';
  if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>12*1024*1024){
- origin='Typed chat';edit('','Choose a PNG, JPG or WebP under 12 MB, or paste the conversation here.');return;
+ origin='Typed chat';edit(prior,'Choose a PNG, JPG or WebP under 12 MB, or paste the conversation here.');return;
  }
  screen('scan');$('progress').removeAttribute('value');$('status').textContent='Loading the on-device reader…';
- const fail=()=>{if(token!==run)return;run++;worker?.terminate();worker=null;origin='Typed chat';edit('','Couldn’t read this image. Paste the text below or start over with a closer crop.')};
+ const fail=()=>{if(token!==run)return;run++;worker?.terminate();worker=null;origin='Typed chat';edit(prior,'Couldn’t read this image. Paste the text below or start over with a closer crop.')};
  const timer=setTimeout(fail,60000);
  let w;
  try{
@@ -144,6 +202,6 @@ async function scan(file){
  const {data}=await w.recognize(canvas);
  if(token!==run)return;
  const text=data.text.replace(/\b\d{1,2}:\d\d(?:\s?[AP]M)?\b/gi,'').split('\n').map(l=>l.trim()).filter(l=>/[a-z]{2}/i.test(l)&&! /^(delivered|read|seen|message|online|today|yesterday|type a message)$/i.test(l)).join('\n');
- edit(text,text?'Correct any mistakes and join wrapped lines. Pick the message you want to answer.':'No clear English text found. Paste the conversation or try a closer crop.');
+ edit([prior,text].filter(Boolean).join('\n'),text?'Check the wording and join wrapped lines. Add screenshots in order, then select the message to answer.':'No clear English text found. Paste the conversation or try a closer crop.');
  }catch{fail()}finally{clearTimeout(timer);if(w&&worker===w)worker=null;w?.terminate()}
 }

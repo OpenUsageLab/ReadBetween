@@ -13,3 +13,21 @@ for(const [text,tag] of [
 assert.match(suggest('Maybe','Still on for Friday?')[2][0],/Friday/);
 assert.doesNotMatch(suggest('Maybe')[2][1],/noon/);
 console.log('Reply checks passed');
+
+const ai=require('./ai.js');
+const full=['Them: Book the train to Leeds','Me: Last train is at six','Them: Fine','Me: Can we go earlier?','Them: Maybe.','Me: I will check'];
+const request=ai.request(full,4,'Make a plan');
+const input=JSON.parse(request.messages[1].content);
+assert.deepEqual(input.conversation,full);
+assert.equal(input.replyTo,full[4]);
+assert.equal(input.goal,'Make a plan');
+assert.equal(JSON.parse(request.response_format.schema).required.length,8);
+const opt=reply=>({reply,benefit:'May clarify timing',risk:'May sound abrupt'});
+const obj={analysis:'Timing matters',sender:{tone:'Maybe',pattern:'Unclear',possibleMeaning:'Busy',alternative:'Undecided',positive:'Unclear',concern:'No plan',clarify:'Which train?'},warm:opt('Could we take the 5pm train?'),direct:opt('Is 5pm okay?'),boundary:opt('I cannot travel after six.'),playful:opt('Train buddies?'),curious:opt('Which station?'),stepBack:opt('Let’s wait.')};
+assert.equal(ai.parse(JSON.stringify(obj)).sender.length,7);
+assert.equal(ai.parse(JSON.stringify(obj)).choices.length,6);
+assert.equal(ai.parse(JSON.stringify(obj)).choices[2].reply,obj.boundary.reply);
+assert.throws(()=>ai.parse(JSON.stringify({...obj,direct:obj.warm})));
+assert.throws(()=>ai.parse('incomplete'));
+assert.throws(()=>ai.parse('{}'));
+console.log('Full-context and AI response checks passed');

@@ -4,12 +4,12 @@
 <meta name="theme-color" content="#210a38"><meta name="referrer" content="no-referrer">
 <title>ReadBetween · Find your reply</title>
 <link rel="stylesheet" href="style.css">
-<script defer src="replies.js"></script><script defer src="app.js"></script></head>
+<script defer src="replies.js"></script><script defer src="ai.js"></script><script defer src="app.js"></script></head>
 <body><main>
 <header><strong><i>♥</i>Read<span>Between</span></strong><div id="steps" aria-label="Step 1 of 3"><b></b><b></b><b></b></div></header>
 <section id="home">
 <h1>Upload your <em>chat</em></h1>
-<p>One conversation. Three ways to reply.</p>
+<p>On-device AI · Read the signals. Explore six replies.</p>
 <button id="drop" aria-label="Select or drop a chat screenshot">
 <div class="phone" aria-hidden="true"><div class="notch"></div><div class="face">♥</div>
 <div class="bubble mine">Still on for Friday?</div><div class="bubble">Maybe. I’ll let you know.</div><div class="typing">● ● ●</div></div>
@@ -23,14 +23,28 @@
 <section id="scan" hidden><h1>Reading your <em>chat</em></h1><progress id="progress" max="100"></progress><p id="status" role="status">Loading the on-device reader…</p><button class="reset">Cancel</button></section>
 <section id="edit" hidden><h1>Check the <em>chat</em></h1>
 <p id="notice" role="status"></p><label for="chat">Conversation</label>
-<textarea id="chat" rows="6" autocomplete="off" spellcheck="false" maxlength="8000" placeholder="Still on for Friday?&#10;Maybe. I’ll let you know."></textarea>
+<textarea id="chat" rows="6" autocomplete="off" spellcheck="false" placeholder="Me: Still on for Friday?&#10;Them: Maybe. I’ll let you know."></textarea>
+<button class="link" id="append">＋ Add another screenshot</button>
 <label for="target">Which line are you replying to?</label><select id="target"></select>
-<button class="pink" id="go">Show my replies →</button><button class="link reset">Start over</button></section>
+<label for="goal">What do you want to achieve? (optional)</label>
+<select id="intent" aria-label="Choose a goal"><option value="">Choose a goal or write your own</option><option>Get clarity</option><option>Keep it flirty</option><option>Make concrete plans</option><option>Set a firm boundary</option><option>Repair a misunderstanding</option><option>Slow things down</option><option>End the conversation respectfully</option></select>
+<textarea id="goal" rows="2" maxlength="300" autocomplete="off" spellcheck="false" placeholder="Keep it warm but get a definite answer"></textarea>
+<small>Label speakers “Me:” and “Them:” for better results. AI reads all the text above. Review its advice before using it.</small>
+<p id="aiStatus" role="status"></p>
+<button class="pink" id="analyze">✦ Analyze with AI</button>
+<small>First run downloads about 1 GB of Qwen AI. Requires WebGPU and enough device memory. Use Wi-Fi.</small>
+<button id="go">Use basic templates instead</button><button class="link reset">Start over</button></section>
+<section id="thinking" hidden><h1>Reading <em>between</em> the lines</h1>
+<progress></progress><p role="status" id="loading"></p><button id="stop">Cancel and edit</button></section>
 <section id="choices" hidden><h1>Pick your <em>reply</em></h1>
 <div class="panel"><small id="source"></small><div class="bubble" id="message"></div><strong id="tag"></strong><p id="hint"></p></div>
+<details id="sender" class="panel" hidden><summary style="cursor:pointer;font-weight:800;color:#ffdc84">✦ A closer look at the sender</summary>
+<p>These are possible readings of the messages. Only the sender knows their intentions.</p>
+<div id="observations"></div></details>
 <div id="cards"></div>
 <button class="pink" id="preview" disabled>Preview outcome →</button>
 <button class="link" id="more">More replies ↻</button><button class="link" id="back">Edit chat</button>
+<button id="fresh" hidden>Generate six new replies</button>
 <button id="pause">Leave it unanswered</button></section>
 <section id="result" hidden><h1>What could <em>happen?</em></h1><label for="draft">Your reply · edit before copying</label>
 <textarea id="draft" spellcheck="false" autocomplete="off" rows="2"></textarea>

@@ -8,10 +8,16 @@ Choose a cropped English conversation screenshot or paste an exchange. Check the
 
 Tesseract.js reads the screenshot in the browser. The recognition library and English data download from this site when needed. GitHub Pages receives normal web requests. The app does not upload chat images or text, add analytics or save conversation history. Copying places a reply on the system clipboard. Crop out names and private details before choosing an image. Never include private conversations in GitHub issues.
 
-Suggestions use English pattern matching and hand-written examples. They can miss sarcasm, context or the speaker. The outcomes are fictional practice scenarios. You decide whether to reply.
+## On-device AI
+
+Add screenshots in chronological order, remove overlapping lines and label turns with Me and Them. Choose the incoming line, optionally give a goal, then select Analyze with AI. All nonempty lines are included. If the model cannot fit the exchange in its context, shorten it manually. The model can misinterpret tone or get facts wrong. Expand A closer look at the sender to review tone, consistency, two possible interpretations, positive signs, concerns and a clarifying question. Check the six drafts and their possible trade-offs before copying. Nothing is sent automatically.
+
+The first AI run fetches WebLLM 0.2.80 from jsDelivr, a WebAssembly runtime from GitHub and quantized Qwen2.5-1.5B-Instruct weights from Hugging Face (about 1 GB). The browser may cache these files. These hosts receive ordinary download requests. Inference runs in a browser worker on a WebGPU-capable device. Clear chat terminates the worker. Basic templates are a separately labeled, smaller alternative that uses English patterns and fictional outcomes.
 
 ## Development
 
-Serve this directory with a static web server. No build step, account or API key is required. Run `node test.js` to check the reply rules. For a quick manual test, use the sample conversation, pick Direct and preview both branches. Try the same exchange in a screenshot and correct any recognition errors.
+Serve this directory with a static web server. No build step, account or API key is required. Run `node test.js` to check the reply rules. For a quick manual test, use the sample conversation, choose basic templates, pick Direct and preview both branches. Try the same exchange in a screenshot and correct any recognition errors.
 
 Bundled recognition assets from Tesseract.js 6.0.1, tesseract.js-core and @tesseract.js-data/eng (fast English model). See OCR-LICENSE.md for the Apache 2.0 license.
+
+
