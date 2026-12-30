@@ -27,7 +27,13 @@ const obj={analysis:'Timing matters',sender:{tone:'Maybe',pattern:'Unclear',poss
 assert.equal(ai.parse(JSON.stringify(obj)).sender.length,7);
 assert.equal(ai.parse(JSON.stringify(obj)).choices.length,6);
 assert.equal(ai.parse(JSON.stringify(obj)).choices[2].reply,obj.boundary.reply);
-assert.throws(()=>ai.parse(JSON.stringify({...obj,direct:obj.warm})));
+assert.equal(ai.parse(JSON.stringify({...obj,direct:obj.warm})).choices.length,5);
 assert.throws(()=>ai.parse('incomplete'));
 assert.throws(()=>ai.parse('{}'));
 console.log('Full-context and AI response checks passed');
+const sim=ai.simulate(full,4,'clarity','Is 5pm okay?');
+assert.equal(JSON.parse(sim.messages[1].content).draft,'Is 5pm okay?');
+const cases=Object.fromEntries(['receptive','uncertain','guarded','declines'].map(message=>[message,{message,feeling:'Maybe',alternative:'Something else',followUp:'Okay'}]));
+assert.equal(ai.parsePaths(JSON.stringify(cases)).length,4);
+assert.throws(()=>ai.parsePaths('{}'));
+console.log('Four-path checks passed');

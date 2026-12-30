@@ -21,3 +21,4 @@ Serve this directory with a static web server. No build step, account or API key
 Bundled recognition assets from Tesseract.js 6.0.1, tesseract.js-core and @tesseract.js-data/eng (fast English model). See OCR-LICENSE.md for the Apache 2.0 license.
 
 
+After selecting an AI draft, choose How might they reply to simulate four fictional responses to the current wording. Each includes a possible emotion or need, an alternative explanation and a respectful next move. These are practice scenarios, not assessments of a person.

@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#210a38"><meta name="referrer" content="no-referrer">
 <title>ReadBetween · Find your reply</title>
 <link rel="stylesheet" href="style.css">
-<script defer src="replies.js"></script><script defer src="ai.js?v=2"></script><script defer src="app.js?v=2"></script></head>
+<script defer src="replies.js"></script><script defer src="ai.js?v=3"></script><script defer src="app.js?v=3"></script></head>
 <body><main>
 <header><strong><i>♥</i>Read<span>Between</span></strong><div id="steps" aria-label="Step 1 of 3"><b></b><b></b><b></b></div></header>
 <section id="home">
@@ -48,6 +48,8 @@
 <button id="pause">Leave it unanswered</button></section>
 <section id="result" hidden><h1>What could <em>happen?</em></h1><label for="draft">Your reply · edit before copying</label>
 <textarea id="draft" spellcheck="false" autocomplete="off" rows="2"></textarea>
+<button id="simulate" hidden>How might they reply? · 4 paths</button>
+<div id="paths" aria-live="polite"></div>
 <div id="branches"></div><p id="note">Practice only. Nothing is sent.</p>
 <button class="pink" id="copy">Copy my reply</button><p id="feedback" role="status"></p>
 <button id="retry">Try another reply</button><button class="link reset">New conversation</button></section>

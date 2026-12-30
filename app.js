@@ -15,7 +15,7 @@ function reset(){
  $('goal').value='';$('intent').selectedIndex=0;$('aiStatus').textContent='';$('hint').textContent='';$('observations').replaceChildren();
  run++;worker?.terminate();worker=null;round=null;
  for(const id of ['chat','file','draft'])$(id).value='';
- for(const id of ['message','cards','target','branches','feedback','notice'])$(id).replaceChildren();
+ for(const id of ['message','cards','target','branches','feedback','notice','paths'])$(id).replaceChildren();
  screen('home');
 }
 document.querySelectorAll('.reset').forEach(el=>el.onclick=reset);
@@ -35,7 +35,7 @@ function edit(text,msg){
 $('paste').onclick=()=>{origin='Pasted chat';edit('','Paste one message per line. Put their latest message last.');$('chat').focus()};
 $('demo').onclick=()=>{origin='Sample chat';edit('Them: Let’s get dinner on Friday.\nMe: I need to book by noon tomorrow.\nMe: Still on for Friday?\nThem: Maybe. I’ll let you know.','Try this example or replace it with your own conversation.')};
 $('analyze').onclick=()=>analyze([]);
-function analyze(previous){
+function analyze(previous,follow=false){
  const list=lines(),i=$('target').selectedIndex;
  if(!list[i])return;
  const error=reason=>{
@@ -47,17 +47,21 @@ function analyze(previous){
      cancel:'Stopped. Your conversation is still here.',
      load:'The model couldn’t load or run. Check your connection, graphics support and free memory, then retry.'
    })[reason]||'Couldn’t start AI. Try another browser.';
-   screen('edit');
+   if(follow){
+     $('feedback').textContent=reason==='format'?'The model didn’t complete four different scenarios. Try again.':reason==='cancel'?'Stopped. Your draft is still here.':$('aiStatus').textContent;
+     $('aiStatus').textContent='';screen('result');
+   }else screen('edit');
  };
  $('aiStatus').textContent='';$('loading').textContent='Starting private AI on this device…';screen('thinking');
  try{
-  aiWorker??=new Worker('./ai.js?v=2');
+  aiWorker??=new Worker('./ai.js?v=3');
   const job=aiWorker;
   job.onerror=()=>{if(job===aiWorker)error('load')};
   job.onmessage=({data})=>{
    if(job!==aiWorker)return;
    if(data.error)return error(data.error);
    if(data.progress!==undefined){$('loading').textContent=data.progress;return}
+   if(follow){showPaths(data.result);return}
    aiResult=data.result;
    $('observations').replaceChildren();
    $('sender').open=false;
@@ -67,12 +71,13 @@ function analyze(previous){
      heading.textContent=labels[k];heading.style.color='#97ffdc';p.textContent=v;p.style.marginBottom='14px';
      $('observations').append(heading,p);
    });
-   round=['AI perspective',aiResult.analysis,aiResult.choices.map(x=>x.reply)];
+   round=['AI perspective · '+aiResult.choices.length+' distinct replies',aiResult.analysis,aiResult.choices.map(x=>x.reply)];
    $('source').textContent='On-device AI · '+list.length+' lines · replying to';
    $('message').textContent=list[i];$('tag').textContent=round[0];$('hint').textContent=round[1];
    offset=0;cards();screen('choices');
   };
-  job.postMessage(ReplyAI.request(list,i,[$('intent').value,$('goal').value.trim()].filter(Boolean).join('. '),previous));
+  const goal=[$('intent').value,$('goal').value.trim()].filter(Boolean).join('. ');
+  job.postMessage(follow?ReplyAI.simulate(list,i,goal,$('draft').value):ReplyAI.request(list,i,goal,previous));
   $('stop').onclick=()=>error('cancel');
  }catch{error('load')}
 }
@@ -91,11 +96,12 @@ const tones=['✦  Playful','◎  Direct','♡  Set a boundary','✧  Gentle','�
 function cards(){
  $('cards').replaceChildren();selected=-1;$('preview').disabled=true;
  $('sender').hidden=$('fresh').hidden=!aiResult;
+ $('more').hidden=round[2].length<=3;
  $('more').textContent=offset?'Original replies ↺':'More replies ↻';
- for(let k=offset;k<offset+3;k++){
+ for(let k=offset;k<Math.min(offset+3,round[2].length);k++){
  const b=document.createElement('button'),tone=document.createElement('small');
  b.className='card';b.setAttribute('aria-pressed','false');
- tone.textContent=aiResult?['✦ Warm','◎ Direct','♡ Set a boundary','✧ Playful','◇ Curious','☾ Step back'][k]:k===0&&!/😉|😊|👀|☔/.test(round[2][k])?'✦  Acknowledge':tones[k];
+ tone.textContent=aiResult?['✦ Warm','◎ Direct','♡ Set a boundary','✧ Playful','◇ Curious','☾ Step back'][aiResult.choices[k].index]:k===0&&!/😉|😊|👀|☔/.test(round[2][k])?'✦  Acknowledge':tones[k];
  b.append(tone,round[2][k]);$('cards').append(b);
  b.onclick=()=>{
  selected=k;
@@ -108,8 +114,30 @@ $('more').onclick=()=>{offset=3-offset;cards()};
 $('fresh').onclick=()=>analyze(round[2]);
 $('retry').onclick=()=>screen('choices');
 function showDraft(visible){
+ $('simulate').hidden=!visible||!aiResult;$('simulate').disabled=false;
+ $('paths').replaceChildren();$('simulate').textContent='How might they reply? · 4 paths';
  for(const el of [$('draft'),$('copy'),document.querySelector('label[for=draft]')])el.hidden=!visible;
  $('feedback').textContent='';
+}
+$('simulate').onclick=()=>analyze([],true);
+function showPaths(results){
+ const panel=$('paths');panel.replaceChildren();
+ const intro=document.createElement('p');
+ intro.textContent='Fictional possibilities, not a prediction. The explanations describe these imagined messages. Only the other person can tell you how they feel.';
+ panel.append(intro);
+ results.forEach(([message,feeling,alternative,followUp,i])=>{
+  const card=document.createElement('details'),title=document.createElement('summary');
+  card.className='panel';card.open=i===0;
+  title.style.cssText='cursor:pointer;font-weight:800;color:#ffe389;overflow-wrap:anywhere';
+  title.textContent=['Receptive','Unsure','Guarded','Declines'][i]+' · “'+message+'”';card.append(title);
+  for(const [label,text] of [['Possible feeling or need',feeling],['Another explanation',alternative],['Your next move',followUp]]){
+    const p=document.createElement('p'),strong=document.createElement('strong');
+    strong.style.color='#91ffd9';strong.textContent=label;p.append(strong,document.createElement('br'),text);card.append(p);
+  }
+  panel.append(card);
+ });
+ $('simulate').textContent='Try four more possibilities';
+ $('feedback').textContent='';screen('result');
 }
 $('pause').onclick=()=>{
  showDraft(false);$('branches').replaceChildren();
@@ -149,7 +177,7 @@ $('preview').onclick=()=>{
  article('Possible reply A','“'+a+'”',benefit);article('Possible reply B','“'+b+'”',risk);
  $('note').textContent='Examples for the original wording. Nothing is sent.';screen('result');
 };
-$('draft').oninput=()=>{$('copy').disabled=!$('draft').value.trim();$('feedback').textContent=''};
+$('draft').oninput=()=>{$('copy').disabled=$('simulate').disabled=!$('draft').value.trim();$('feedback').textContent='';$('paths').replaceChildren();$('simulate').textContent='How might they reply? · 4 paths'};
 $('copy').onclick=async()=>{
  try{await navigator.clipboard.writeText($('draft').value);$('feedback').textContent='Copied! Paste it when you’re ready.'}
  catch{$('draft').select();$('feedback').textContent='Use Copy on the selected text.'}
