@@ -41,3 +41,14 @@ assert.equal(ai.parsePaths(JSON.stringify(cases)).length,3);
 assert.throws(()=>ai.parsePaths('{}'));
 console.log('Four-path checks passed');
 
+const {instantChat,instantPaths}=require('./instant');
+const sample=['Them: Dinner on Friday?', 'Me: I need to book by noon tomorrow.', 'Me: Are we still on?', 'Them: Maybe.'];
+const q=instantChat(sample,3,'Make concrete plans');
+assert.equal(q.order[0],1);
+assert.equal(q.replies[1],'Can you confirm Dinner on Friday by noon tomorrow?');
+assert.equal(new Set(q.order).size,6);
+assert.equal(instantPaths(q,1).length,4);
+assert.equal(instantChat(['Them: Please stop texting'],0,'Keep it flirty').order[0],2);
+const start=performance.now();
+for(let n=0;n<1000;n++) instantChat(sample,3);
+console.log('1000 instant analyses in ms',performance.now()-start);

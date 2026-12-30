@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 let run=0,worker,round,selected,offset=0,origin,reader;
-let aiWorker,aiResult,adding=false;
+let aiWorker,aiResult,quick,adding=false;
 function screen(id){
  for(const el of document.querySelectorAll('section'))el.hidden=el.id!==id;
  const step=id==='choices'?2:id==='result'?3:1;
@@ -11,6 +11,7 @@ function screen(id){
  const h=$(id).querySelector('h1');h.tabIndex=-1;h.focus({preventScroll:true});
 }
 function reset(){
+ quick=null;$('advanced').open=false;
  aiWorker?.terminate();aiWorker=null;aiResult=null;adding=false;selected=-1;
  $('goal').value='';$('intent').selectedIndex=0;$('aiStatus').textContent='';$('hint').textContent='';$('observations').replaceChildren();
  run++;worker?.terminate();worker=null;round=null;
@@ -41,7 +42,7 @@ function analyze(previous,follow=false){
  const error=reason=>{
    aiWorker?.terminate();aiWorker=null;
    $('aiStatus').textContent=({
-     gpu:'WebGPU isn’t available here. Try a hardware-accelerated browser on a compatible device or use basic templates.',
+     gpu:'WebGPU isn’t available here. Try a hardware-accelerated browser on a compatible device or use instant replies.',
      context:'This chat exceeds the model’s context. Shorten it and try again. No messages were silently omitted.',
      format:'The model didn’t finish six distinct replies. Try again or simplify your goal.',
      cancel:'Stopped. Your conversation is still here.',
@@ -62,15 +63,8 @@ function analyze(previous,follow=false){
    if(data.error)return error(data.error);
    if(data.progress!==undefined){$('loading').textContent=data.progress;return}
    if(follow){showPaths(data.result);return}
-   aiResult=data.result;
-   $('observations').replaceChildren();
-   $('sender').open=false;
-   const labels=['Tone and wording','Consistency across messages','One possible reading','Another explanation','Positive signs','What to watch for','What to ask'];
-   aiResult.sender.forEach((v,k)=>{
-     const heading=document.createElement('strong'),p=document.createElement('p');
-     heading.textContent=labels[k];heading.style.color='#97ffdc';p.textContent=v;p.style.marginBottom='14px';
-     $('observations').append(heading,p);
-   });
+   quick=null;aiResult=data.result;
+   insights(aiResult.sender);
    round=['AI perspective · '+aiResult.choices.length+' distinct replies',aiResult.analysis,aiResult.choices.map(x=>x.reply)];
    $('source').textContent='On-device AI · '+list.length+' lines · replying to';
    $('message').textContent=list[i];$('tag').textContent=round[0];$('hint').textContent=round[1];
@@ -83,22 +77,34 @@ function analyze(previous,follow=false){
 }
 $('back').onclick=()=>screen('edit');
 $('go').onclick=choose;
+function insights(values){
+ $('observations').replaceChildren();$('sender').open=false;
+ const labels=['Tone and wording','Consistency across messages','One possible reading','Another explanation','Positive signs','What to watch for','What to ask'];
+ values.forEach((v,k)=>{
+  const heading=document.createElement('strong'),p=document.createElement('p');
+  heading.textContent=labels[k];heading.style.color='#97ffdc';p.textContent=v;p.style.marginBottom='14px';
+  $('observations').append(heading,p);
+ });
+}
 function choose(){
  aiResult=null;
  const list=lines(),i=$('target').selectedIndex;
  if(!list[i])return;
- round=suggest(list[i],list.slice(Math.max(0,i-3),i).join(' '));
- $('source').textContent=origin+' · basic templates';
+ quick=instantChat(list,i,$('intent').value);
+ round=[quick.tag,quick.hint,quick.replies,quick.pair];
+ insights(quick.insights);
+ $('source').textContent=origin+' · instant mode';
  $('message').textContent=list[i];$('tag').textContent=round[0];$('hint').textContent=round[1];
  offset=0;cards();screen('choices');
 }
 const tones=['✦  Playful','◎  Direct','♡  Set a boundary','✧  Gentle','◇  Honest','☾  Step back'];
 function cards(){
  $('cards').replaceChildren();selected=-1;$('preview').disabled=true;
- $('sender').hidden=$('fresh').hidden=!aiResult;
+ $('sender').hidden=false;$('fresh').hidden=!aiResult;
  $('more').hidden=round[2].length<=3;
  $('more').textContent=offset?'Original replies ↺':'More replies ↻';
- for(let k=offset;k<Math.min(offset+3,round[2].length);k++){
+ for(let j=offset;j<Math.min(offset+3,round[2].length);j++){
+ const k=quick?quick.order[j]:j;
  const b=document.createElement('button'),tone=document.createElement('small');
  b.className='card';b.setAttribute('aria-pressed','false');
  tone.textContent=aiResult?['✦ Warm','◎ Direct','♡ Set a boundary','✧ Playful','◇ Curious','☾ Step back'][aiResult.choices[k].index]:k===0&&!/😉|😊|👀|☔/.test(round[2][k])?'✦  Acknowledge':tones[k];
@@ -114,16 +120,16 @@ $('more').onclick=()=>{offset=3-offset;cards()};
 $('fresh').onclick=()=>analyze(round[2]);
 $('retry').onclick=()=>screen('choices');
 function showDraft(visible){
- $('simulate').hidden=!visible||!aiResult;$('simulate').disabled=false;
+ $('simulate').hidden=!visible||!!(quick&&['A clear no','Space requested','Possible pressure'].includes(quick.tag));$('simulate').disabled=false;
  $('paths').replaceChildren();$('simulate').textContent='How might they reply? · 4 paths';
  for(const el of [$('draft'),$('copy'),document.querySelector('label[for=draft]')])el.hidden=!visible;
  $('feedback').textContent='';
 }
-$('simulate').onclick=()=>analyze([],true);
+$('simulate').onclick=()=>quick?showPaths(instantPaths(quick,selected)):analyze([],true);
 function showPaths(results){
  const panel=$('paths');panel.replaceChildren();
  const intro=document.createElement('p');
- intro.textContent='Fictional possibilities, not a prediction. The explanations describe these imagined messages. Only the other person can tell you how they feel.';
+ intro.textContent=quick?'These are practice examples for the original reply. Only the other person knows how they feel.':'These imagined reactions are possibilities. Only the other person knows how they feel.';
  panel.append(intro);
  results.forEach(([message,feeling,alternative,followUp,i])=>{
   const card=document.createElement('details'),title=document.createElement('summary');
@@ -136,7 +142,7 @@ function showPaths(results){
   }
   panel.append(card);
  });
- $('simulate').textContent='Try more possibilities';
+ $('simulate').textContent='Try more possibilities';$('simulate').hidden=!!quick;
  $('feedback').textContent='';screen('result');
 }
 $('pause').onclick=()=>{
@@ -162,6 +168,11 @@ $('preview').onclick=()=>{
   screen('result');return;
  }
  const boundary=selected===2||selected===5;
+ if(quick.plans&&selected===1){
+  article('What this could achieve','You ask for a clear answer'+(quick.when?' '+quick.when:'')+'.','');
+  article('What to watch for','A promise to get back to you is still tentative.','');
+  $('note').textContent='Practice examples use the original draft. Nothing is sent.';screen('result');return;
+ }
  const cautious=['Possible pressure','Space requested','A clear no'].includes(tag);
  let [a,b]=pair,benefit='You have a starting point for a clearer conversation.',risk='You may still need to decide how long to wait.';
  if(tag==='Mixed signals'&&selected===1&&answers[1].includes('noon')){
@@ -177,7 +188,7 @@ $('preview').onclick=()=>{
  article('Possible reply A','“'+a+'”',benefit);article('Possible reply B','“'+b+'”',risk);
  $('note').textContent='Examples for the original wording. Nothing is sent.';screen('result');
 };
-$('draft').oninput=()=>{$('copy').disabled=$('simulate').disabled=!$('draft').value.trim();$('feedback').textContent='';$('paths').replaceChildren();$('simulate').textContent='How might they reply? · 4 paths'};
+$('draft').oninput=()=>{$('copy').disabled=$('simulate').disabled=!$('draft').value.trim();$('feedback').textContent='';if(!quick){$('paths').replaceChildren();$('simulate').textContent='How might they reply? · 4 paths'}};
 $('copy').onclick=async()=>{
  try{await navigator.clipboard.writeText($('draft').value);$('feedback').textContent='Copied! Paste it when you’re ready.'}
  catch{$('draft').select();$('feedback').textContent='Use Copy on the selected text.'}
@@ -214,7 +225,7 @@ async function scan(file){
  const img=new Image(),url=URL.createObjectURL(file);
  try{img.src=url;await img.decode()}finally{URL.revokeObjectURL(url)}
  if(token!==run)return;
- const scale=Math.min(2,1500/img.width,3200/img.height);
+ const scale=Math.min(2,1250/img.width,2800/img.height);
  const canvas=document.createElement('canvas');canvas.width=img.width*scale;canvas.height=img.height*scale;
  const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
  ctx.filter='grayscale(100%) contrast(135%)';ctx.drawImage(img,0,0,canvas.width,canvas.height);
@@ -233,4 +244,5 @@ async function scan(file){
  edit([prior,text].filter(Boolean).join('\n'),text?'Check the wording and join wrapped lines. Add screenshots in order, then select the message to answer.':'No clear English text found. Paste the conversation or try a closer crop.');
  }catch{fail()}finally{clearTimeout(timer);if(w&&worker===w)worker=null;w?.terminate()}
 }
+
 
