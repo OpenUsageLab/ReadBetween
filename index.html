@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#210a38"><meta name="referrer" content="no-referrer">
+<title>ReadBetween · Find your reply</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="replies.js"></script><script defer src="app.js"></script></head>
+<body><main>
+<header><strong><i>♥</i>Read<span>Between</span></strong><div id="steps" aria-label="Step 1 of 3"><b></b><b></b><b></b></div></header>
+<section id="home">
+<h1>Upload your <em>chat</em></h1>
+<p>One conversation. Three ways to reply.</p>
+<button id="drop" aria-label="Select or drop a chat screenshot">
+<div class="phone" aria-hidden="true"><div class="notch"></div><div class="face">♥</div>
+<div class="bubble mine">Still on for Friday?</div><div class="bubble">Maybe. I’ll let you know.</div><div class="typing">● ● ●</div></div>
+<span class="star">✦</span><span class="star two">✦</span><i class="up">↑</i></button>
+<input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+<button id="pick" class="pink">▧ &nbsp; Choose screenshot</button>
+<button id="paste">Paste messages</button>
+<button class="link" id="demo">Try a sample chat →</button>
+<small>English chats · PNG, JPG or WebP up to 12 MB<br>Crop out names and photos first.</small>
+</section>
+<section id="scan" hidden><h1>Reading your <em>chat</em></h1><progress id="progress" max="100"></progress><p id="status" role="status">Loading the on-device reader…</p><button class="reset">Cancel</button></section>
+<section id="edit" hidden><h1>Check the <em>chat</em></h1>
+<p id="notice" role="status"></p><label for="chat">Conversation</label>
+<textarea id="chat" rows="6" autocomplete="off" spellcheck="false" maxlength="8000" placeholder="Still on for Friday?&#10;Maybe. I’ll let you know."></textarea>
+<label for="target">Which line are you replying to?</label><select id="target"></select>
+<button class="pink" id="go">Show my replies →</button><button class="link reset">Start over</button></section>
+<section id="choices" hidden><h1>Pick your <em>reply</em></h1>
+<div class="panel"><small id="source"></small><div class="bubble" id="message"></div><strong id="tag"></strong><p id="hint"></p></div>
+<div id="cards"></div>
+<button class="pink" id="preview" disabled>Preview outcome →</button>
+<button class="link" id="more">More replies ↻</button><button class="link" id="back">Edit chat</button>
+<button id="pause">Leave it unanswered</button></section>
+<section id="result" hidden><h1>What could <em>happen?</em></h1><label for="draft">Your reply · edit before copying</label>
+<textarea id="draft" spellcheck="false" autocomplete="off" rows="2"></textarea>
+<div id="branches"></div><p id="note">Practice only. Nothing is sent.</p>
+<button class="pink" id="copy">Copy my reply</button><p id="feedback" role="status"></p>
+<button id="retry">Try another reply</button><button class="link reset">New conversation</button></section>
+<footer>♡ &nbsp; Your chat stays on this device.<br><button class="link reset" id="clear" hidden>Clear chat</button></footer>
+</main></body></html>
