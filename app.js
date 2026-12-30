@@ -85,6 +85,7 @@ function analyze(previous,follow=false){
    $('source').textContent='On-device AI · '+list.length+' lines · replying to';
    $('message').textContent=list[i];$('tag').textContent=round[0];$('hint').textContent=round[1];
    offset=0;renderChoices();
+   countStep('analysis');
   };
   const goal=[$('intent').value,$('goal').value.trim()].filter(Boolean).join('. ');
   job.postMessage(follow?ReplyAI.simulate(list,i,goal,$('draft').value):ReplyAI.request(list,i,goal,previous));
@@ -112,6 +113,10 @@ function choose(){
  $('source').textContent=origin+' · instant mode';
  $('message').textContent=list[i];$('tag').textContent=round[0];$('hint').textContent=round[1];
  offset=0;renderChoices();
+ countStep('analysis');
+}
+function countStep(action){
+ if(!historyTurns.length && typeof usage==='function') usage(action,origin==='Sample chat');
 }
 const tones=['✦  Playful','◎  Direct','♡  Set a boundary','✧  Gentle','◇  Honest','☾  Step back'];
 function labelFor(k){
@@ -173,6 +178,7 @@ function cards(){
  b.append(tone,round[2][k]);$('cards').append(b);
  b.onclick=()=>{
  selected=k;
+ countStep('choice');
  for(const other of $('cards').children)other.setAttribute('aria-pressed',String(other===b));
  $('preview').disabled=false;
  };

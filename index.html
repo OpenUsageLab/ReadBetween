@@ -4,7 +4,8 @@
 <meta name="theme-color" content="#210a38"><meta name="referrer" content="no-referrer">
 <title>ReadBetween · Find your reply</title>
 <link rel="stylesheet" href="style.css">
-<script defer src="replies.js"></script><script defer src="instant.js?v=6"></script><script defer src="ai.js?v=5"></script><script defer src="studio.js?v=7"></script><script defer src="app.js?v=7"></script>
+<script defer src="counts.js"></script>
+<script defer src="replies.js"></script><script defer src="instant.js?v=6"></script><script defer src="ai.js?v=5"></script><script defer src="studio.js?v=7"></script><script defer src="app.js?v=8"></script>
 <style>
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}.tools button{flex:1 1 auto;width:auto;padding:10px;font-size:15px;margin:2px 0;border-radius:14px}
 #review,#maskStatus{font-size:14px;text-align:left;margin:0 0 10px;color:#ffe399}
@@ -74,6 +75,13 @@ main{overflow-wrap:anywhere}
 <div id="branches"></div><p id="note">Practice only. Nothing is sent.</p>
 <button class="pink" id="copy">Copy my reply</button><p id="feedback" role="status"></p>
 <button id="retry">Try another reply</button><button class="link reset">New conversation</button></section>
-<footer>♡ &nbsp; Your chat stays on this device.<br><button class="link reset" id="clear" hidden>Clear chat</button></footer>
+<footer>♡ &nbsp; Your chat stays on this device.<br><button class="link reset" id="clear" hidden>Clear chat</button>
+<div style="margin:14px auto 0;max-width:380px;border-top:1px solid #ffffff26">
+<label style="display:flex;align-items:center;justify-content:center;gap:9px;margin:0;min-height:48px;cursor:pointer;font-size:14px">
+<input id="usageConsent" type="checkbox" autocomplete="off" aria-describedby="countInfo" style="width:19px;height:19px;accent-color:#92fadb">Share usage counts (optional)</label>
+<details id="countInfo"><summary style="cursor:pointer;padding:5px">What gets counted?</summary>
+<p>We count your first analysis and first reply selection, overall and separately for sample and personal chats. This browser remembers your choice and which steps it has counted.</p>
+<p>Only step names go to Supabase in the EU. No chat text, images, reply content or user ID. Like any web service, Supabase receives your IP address and browser headers. Uncheck to stop future counts. Past totals stay anonymous.</p>
+</details></div></footer>
 </main></body></html>
 

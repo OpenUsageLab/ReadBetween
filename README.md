@@ -6,7 +6,13 @@ Choose a cropped English conversation screenshot or paste an exchange. Check the
 
 ## How it works
 
-Tesseract.js reads the screenshot in the browser. The recognition library and English data download from this site when needed. GitHub Pages receives normal web requests. The app does not upload chat images or text, add analytics or save conversation history. Copying places a reply on the system clipboard. Crop out names and private details before choosing an image. Never include private conversations in GitHub issues.
+Tesseract.js reads the screenshot in the browser. The recognition library and English data download from this site when needed. GitHub Pages receives normal web requests. The app does not upload chat images or text or save conversation history. Copying places a reply on the system clipboard. Crop out names and private details before choosing an image. Never include private conversations in GitHub issues.
+
+### Optional usage counts
+
+Sharing is off by default. The footer switch lets you opt in or stop future contributions. Browser storage remembers your preference and flags for completed steps. Supabase in Frankfurt receives fixed event names for the first completed analysis and first reply choice, overall and by starting mode (sample or personal). Editing a sample still counts as sample use. Practice turns are excluded. No content, identifiers, URLs or selected reply details are included in event payloads. Supabase processes normal network metadata such as IP addresses and browser headers. The database stores only UTC date, event name and total. Prior totals cannot be linked back to you.
+
+Overall counts overlap with mode counts. Do not add them together. These are estimates of participating browsers. Cleared storage, multiple devices, concurrent tabs, automated requests, network failures and opt-outs affect the totals. Run `node counts.test.js` for isolated checks without sending events. Forks should replace the endpoint and public key in counts.js or omit that script.
 
 ## Instant replies for phones
 
