@@ -11,6 +11,20 @@ const ReplyAI=(()=>{
  const paths=['receptive','uncertain','guarded','declines'];
  const reaction=object({message:str,feeling:str,alternative:str,followUp:str});
  const pathSchema=object(Object.fromEntries(paths.map(k=>[k,reaction])));
+ function comparable(text){
+   return text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+ }
+ function unique(rows,get){
+   const seen=new Set();
+   return rows.filter(row=>{
+     const key=comparable(get(row));
+     if(!key||seen.has(key))return false;
+     seen.add(key);return true;
+   });
+ }
+ function transcript(lines,target){
+   return lines.map((s,i)=>i===target?'Them: '+s.replace(/^them:\s*/i,''):s).join('\n');
+ }
  function simulate(lines,target,goal,draft){
    if(!draft.trim()||!lines[target])throw Error('input');
    const instructions=[
@@ -25,7 +39,10 @@ const ReplyAI=(()=>{
     guarded:{message:'I don’t want another argument.',feeling:'Mentioning conflict could suggest they worry about being criticized.',alternative:'They may just be tired of repeating the topic.',followUp:'I hear you. We can take a break.'},
     declines:{message:'No, I don’t want to discuss this.',feeling:'A clear refusal might protect their sense of control over the conversation.',alternative:'They might already consider the issue resolved.',followUp:'Respect the refusal and leave it there.'}
    };
-   return {messages:[{role:'system',content:instructions},{role:'user',content:'Them: I’m upset. Me: Can we talk about this?'},{role:'assistant',content:JSON.stringify(example)},{role:'user',content:JSON.stringify({conversation:lines,selected:lines[target],replyToLine:target+1,goal,draft,task:'Respond to my draft in four different ways as Them. Explain each with a full sentence about the specific words. A tentative plan is not confirmed. A refusal must clearly say no.'})}],max_tokens:900,temperature:0.5,response_format:{type:'json_object',schema:JSON.stringify(pathSchema)}};
+   const content=['New chat (ignore the previous example and never reuse its wording):',transcript(lines,target),'Me: '+draft,
+    'Imagine their next text answering my exact message above. My goal is '+(goal||'clarity')+'.',
+    'Give four distinct possibilities. A guarded response asks for space or clarification. A decline clearly refuses the specific request. Explain emotions cautiously and give a natural follow-up from me.'].join('\n');
+   return {messages:[{role:'system',content:instructions},{role:'user',content:'Them: I’m upset. Me: Can we talk about this?'},{role:'assistant',content:JSON.stringify(example)},{role:'user',content}],max_tokens:900,temperature:0.55,response_format:{type:'json_object',schema:JSON.stringify(pathSchema)}};
  }
  function parsePaths(raw){
    let obj;
@@ -33,7 +50,7 @@ const ReplyAI=(()=>{
    const results=paths.map(k=>Object.keys(reaction.properties).map(field=>{
      const v=obj?.[k]?.[field];if(typeof v!=='string'||!v.trim()||v.length>900)throw Error('format');return v.trim();
    }));
-   return results.map((row,i)=>[...row,i]).filter((row,i)=>results.findIndex(r=>r[0].toLowerCase()===row[0].toLowerCase())===i);
+   return unique(results.map((row,i)=>[...row,i]),row=>row[0]);
  }
  function request(lines,target,goal,previous=[]){
    if(!lines[target]||lines.some(line=>typeof line!=='string'))throw Error('input');
@@ -43,9 +60,14 @@ const ReplyAI=(()=>{
    },warm:{reply:'Thanks for letting me know. I hope your shift went okay.',benefit:'Shows care.',risk:'Leaves timing open.'},direct:{reply:'Can we pick another time to call?',benefit:'Asks for a plan.',risk:'May feel rushed.'},boundary:{reply:'I can wait ten minutes next time, then I need to go.',benefit:'Sets a limit.',risk:'May sound strict.'},playful:{reply:'Can our phones get a second chance?',benefit:'Lightens the mood.',risk:'May minimize the issue.'},curious:{reply:'Would texting work better on shift days?',benefit:'Explores alternatives.',risk:'May change the routine.'},stepBack:{reply:'I’ll leave it to you to call when free.',benefit:'Gives space.',risk:'You may wait.'}};
    const facts=lines.filter(x=>/^me:/i.test(x));
    const uncertain=/\b(maybe|might|not sure|depends|let you know|we.ll see)\b/i.test(lines[target]);
-   const content=JSON.stringify({conversation:lines,replyToLine:target+1,replyTo:lines[target],goal:goal||'Get clarity while being respectful',previous,
-     myConstraints:facts.filter(x=>/need|must|before|by |until|cannot|can.t/i.test(x)).slice(-2),
-     task:'Analyze THEM. Write my six different NEXT texts to THEM. Address my actual constraints in the replies. '+(uncertain?'They have NOT confirmed. Ask them to clarify. Do not assume agreement.':'')});
+   const constraints=facts.filter(x=>/need|must|before|by |until|cannot|can.t/i.test(x)).slice(-2);
+   const content=['New chat. Do not reuse facts from the example.',transcript(lines,target),
+     previous.length?'Avoid these earlier drafts: '+JSON.stringify(previous):'',
+     'I am Me. They just sent me this: '+lines[target].replace(/^them:\s*/i,''),
+     'My goal: '+(goal||'Get clarity while being respectful'),
+     uncertain?'They have NOT confirmed. Ask them for clarity. Never assume they agreed.':'',
+     constraints.length?'My requirement: '+constraints.join(' ')+'. Include this specific constraint in the warm and direct texts.':'',
+     'Analyze their words. What should I text back? Write six relevant versions of my reply, staying on the same topic. Never write from their side.'].filter(Boolean).join('\n');
    return {messages:[{role:'system',content:instructions},{role:'user',content:'Them: Long shift today. Me: You missed our call. Them: Sorry.'},{role:'assistant',content:JSON.stringify(example)},{role:'user',content}],temperature:0.45,max_tokens:1150,response_format:{type:'json_object',schema:JSON.stringify(schema)}};
  }
  function parse(raw){
@@ -56,7 +78,7 @@ const ReplyAI=(()=>{
      reply:check(obj?.[k]?.reply),benefit:check(obj?.[k]?.benefit),risk:check(obj?.[k]?.risk)
    }));
    const sender=Object.keys(observations.properties).map(k=>check(obj?.sender?.[k]));
-   return {analysis:check(obj.analysis),sender,choices:choices.filter((x,i)=>choices.findIndex(y=>y.reply.toLowerCase()===x.reply.toLowerCase())===i)};
+   return {analysis:check(obj.analysis),sender,choices:unique(choices,x=>x.reply)};
  }
  let engine;
  async function load(progress){

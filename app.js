@@ -54,7 +54,7 @@ function analyze(previous,follow=false){
  };
  $('aiStatus').textContent='';$('loading').textContent='Starting private AI on this device…';screen('thinking');
  try{
-  aiWorker??=new Worker('./ai.js?v=4');
+  aiWorker??=new Worker('./ai.js?v=5');
   const job=aiWorker;
   job.onerror=()=>{if(job===aiWorker)error('load')};
   job.onmessage=({data})=>{
@@ -136,7 +136,7 @@ function showPaths(results){
   }
   panel.append(card);
  });
- $('simulate').textContent='Try four more possibilities';
+ $('simulate').textContent='Try more possibilities';
  $('feedback').textContent='';screen('result');
 }
 $('pause').onclick=()=>{
@@ -233,3 +233,4 @@ async function scan(file){
  edit([prior,text].filter(Boolean).join('\n'),text?'Check the wording and join wrapped lines. Add screenshots in order, then select the message to answer.':'No clear English text found. Paste the conversation or try a closer crop.');
  }catch{fail()}finally{clearTimeout(timer);if(w&&worker===w)worker=null;w?.terminate()}
 }
+
