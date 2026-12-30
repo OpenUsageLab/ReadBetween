@@ -52,3 +52,10 @@ assert.equal(instantChat(['Them: Please stop texting'],0,'Keep it flirty').order
 const start=performance.now();
 for(let n=0;n<1000;n++) instantChat(sample,3);
 console.log('1000 instant analyses in ms',performance.now()-start);
+const studio=require('./studio');
+assert.equal(studio.mask('Me: @tester a@example.org +1 (202) 555-0100 https://example.org'), 'Me: [handle] [email] [number] [link]');
+assert.equal(studio.rewrite('Can you confirm tonight?', 'soften'),'Could you please confirm tonight?');
+assert.equal(studio.rewrite('Can you just confirm?','shorten'),'Can you confirm?');
+assert.equal(studio.rewrite('Friday? 😉','emoji'),'Friday?');
+assert.match(studio.review('You always do this!!'),/generalizing/);
+console.log('Draft and contact filters passed');

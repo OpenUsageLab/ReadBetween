@@ -4,7 +4,18 @@
 <meta name="theme-color" content="#210a38"><meta name="referrer" content="no-referrer">
 <title>ReadBetween · Find your reply</title>
 <link rel="stylesheet" href="style.css">
-<script defer src="replies.js"></script><script defer src="instant.js?v=6"></script><script defer src="ai.js?v=5"></script><script defer src="app.js?v=6"></script></head>
+<script defer src="replies.js"></script><script defer src="instant.js?v=6"></script><script defer src="ai.js?v=5"></script><script defer src="studio.js?v=7"></script><script defer src="app.js?v=7"></script>
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}.tools button{flex:1 1 auto;width:auto;padding:10px;font-size:15px;margin:2px 0;border-radius:14px}
+#review,#maskStatus{font-size:14px;text-align:left;margin:0 0 10px;color:#ffe399}
+#review:empty,#maskStatus:empty{display:none}
+.panel summary{cursor:pointer;font-weight:800;color:#ffdf8b}
+#compareList article{padding:13px;background:#2b1041}
+#compareList button,#paths button{font-size:16px;padding:10px}
+main{overflow-wrap:anywhere}
+#practice{position:sticky;top:0;z-index:4;background:#291039;border:1px solid #92fadb;border-radius:15px;padding:7px;color:#92fadb;font-weight:bold}
+#practice button{font-size:14px;padding:6px;margin:0}
+</style></head>
 <body><main>
 <header><strong><i>♥</i>Read<span>Between</span></strong><div id="steps" aria-label="Step 1 of 3"><b></b><b></b><b></b></div></header>
 <section id="home">
@@ -24,6 +35,8 @@
 <section id="edit" hidden><h1>Check the <em>chat</em></h1>
 <p id="notice" role="status"></p><label for="chat">Conversation</label>
 <textarea id="chat" rows="6" autocomplete="off" spellcheck="false" placeholder="Me: Still on for Friday?&#10;Them: Maybe. I’ll let you know."></textarea>
+<div class="tools"><button id="mask">Hide contact details</button><button id="undoMask" disabled>Undo</button></div>
+<p id="maskStatus" role="status"></p>
 <button class="link" id="append">＋ Add another screenshot</button>
 <label for="target">Which line are you replying to?</label><select id="target"></select>
 <label for="intent">What do you want to achieve? (optional)</label>
@@ -41,10 +54,12 @@
 <section id="thinking" hidden><h1>Reading <em>between</em> the lines</h1>
 <progress></progress><p role="status" id="loading"></p><button id="stop">Cancel and edit</button></section>
 <section id="choices" hidden><h1>Pick your <em>reply</em></h1>
+<div id="practice" hidden>Practice round <span id="counter"></span> · Fictional chat<br><button class="link" id="rewind">↶ Back one turn</button><button class="link" id="exitPractice">Exit practice</button></div>
 <div class="panel"><small id="source"></small><div class="bubble" id="message"></div><strong id="tag"></strong><p id="hint"></p></div>
 <details id="sender" class="panel" hidden><summary style="cursor:pointer;font-weight:800;color:#ffdc84">✦ A closer look at the sender</summary>
 <p>These are possible readings of the messages. Only the sender knows their intentions.</p>
 <div id="observations"></div></details>
+<details class="panel" id="compare"><summary>Compare all replies</summary><p>Check the trade-offs, then choose a draft.</p><div id="compareList"></div></details>
 <div id="cards"></div>
 <button class="pink" id="preview" disabled>Preview outcome →</button>
 <button class="link" id="more">More replies ↻</button><button class="link" id="back">Edit chat</button>
@@ -52,6 +67,8 @@
 <button id="pause">Leave it unanswered</button></section>
 <section id="result" hidden><h1>What could <em>happen?</em></h1><label for="draft">Your reply · edit before copying</label>
 <textarea id="draft" spellcheck="false" autocomplete="off" rows="2"></textarea>
+<div id="workshop"><p id="review" aria-live="polite"></p>
+<div class="tools"><button id="soften">Soften</button><button id="shorten">Shorten</button><button id="emoji">No emoji</button><button id="restore">Restore</button></div></div>
 <button id="simulate" hidden>How might they reply? · 4 paths</button>
 <div id="paths" aria-live="polite"></div>
 <div id="branches"></div><p id="note">Practice only. Nothing is sent.</p>

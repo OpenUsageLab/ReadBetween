@@ -27,3 +27,7 @@ Bundled recognition assets from Tesseract.js 6.0.1, tesseract.js-core and @tesse
 
 After selecting an AI draft, choose How might they reply to simulate four fictional responses to the current wording. Each includes a possible emotion or need, an alternative explanation and a respectful next move. These are practice scenarios, not assessments of a person.
 
+
+## Reply practice
+
+Hide common contact details in recognized or pasted text. Names, unusual formats and identifying details can remain. Check manually. Undo is available until editing or leaving the transcript. Compare replies and their trade-offs, try a draft, adjust the tone, or restore the original. The wording controls use simple English substitutions, so review the result. Practice a fictional turn from a reaction, then rewind or exit. Practice turns use instant mode and stay separate from the original transcript. Clear chat discards practice history.
